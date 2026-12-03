@@ -11,6 +11,7 @@
   body { margin:0; padding:22px 16px 70px; background:var(--bg); color:var(--txt);
          font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif; }
   .wrap { max-width:1020px; margin:0 auto; }
+  .level { flex:0 0 190px; }
   h1 { font-size:22px; margin:0 0 6px; }
   .sub { color:var(--dim); font-size:13px; margin-bottom:18px; max-width:70ch; }
   .card { background:var(--panel); border:1px solid var(--edge); border-radius:14px; padding:16px; margin-bottom:14px; }
@@ -63,6 +64,29 @@
   .warn { font-size:12px; color:var(--dim); margin-top:14px; }
   .footer { font-size:12px; color:var(--dim); margin-top:22px; }
   .footer a { color:#9fb4ff; }
+  .mobile-bar { display:none; }
+  @media (max-width:640px) {
+    body { padding:14px 12px 92px; }
+    h1 { font-size:20px; }
+    .wrap { max-width:100%; }
+    .card { padding:13px; border-radius:12px; }
+    .row { display:block; }
+    .row .grow { flex:none; }
+    .level { margin-top:10px; }
+    .toolbar { flex-direction:column; align-items:stretch; }
+    .toolbar button { width:100%; }
+    #go, #demo { display:none; }
+    .hyps, .choices { grid-template-columns:1fr; }
+    .chip { padding:8px 12px; }
+    button { min-height:44px; }
+    .mobile-bar {
+      display:flex; gap:8px; position:fixed; left:0; right:0; bottom:0; z-index:20;
+      padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+      background:rgba(10,12,20,.96); border-top:1px solid var(--edge);
+      backdrop-filter:blur(8px);
+    }
+    .mobile-bar button { flex:1; }
+  }
 </style>
 </head>
 <body>
@@ -76,7 +100,7 @@
         <label for="topic">Science topic</label>
         <input id="topic" type="text" value="Why is the sky blue" />
       </div>
-      <div style="flex:0 0 190px">
+      <div class="level">
         <label for="level">Reader level</label>
         <select id="level">
           <option value="school student" selected>School student</option>
@@ -86,17 +110,19 @@
       </div>
     </div>
     <div class="toolbar">
-      <button id="go">Build the lab</button>
-      <button id="again" class="ghost" style="display:none">Build it differently</button>
+      <button id="go" type="button">Build the lab</button>
+      <button id="demo" class="ghost" type="button">Try a demo lab</button>
+      <button id="again" class="ghost" type="button" style="display:none">Build it differently</button>
+      <button id="share" class="ghost" type="button" style="display:none">Share this lab</button>
     </div>
     <div id="status"></div>
     <div class="chips" id="chips"></div>
-    <div class="hint"><b>BYOP:</b> approve a scoped key on the Pollinations consent screen (5 Pollen, 7 days). One build is one chat completion billed to <b>your</b> Pollen.</div>
+    <div class="hint"><b>BYOP:</b> approve a scoped key (5 Pollen ceiling, 7 days). One build is one chat completion billed to <b>your</b> Pollen. The demo and shared labs spend nothing.</div>
   </div>
 
   <div class="card">
     <polli-connect app-key="pk_lJdFFPUxFepBLFEG" budget="5" expiry="7" models="text"></polli-connect>
-    <div class="hint">Everything below is generated from the model's reply and rendered by this page. No generated code runs: the predictions are drawn from a fixed set of shapes.</div>
+    <div class="hint">A built lab is generated from the model's reply and rendered by this page. The demo is hand-written. No generated code runs: the predictions are drawn from a fixed set of shapes.</div>
   </div>
 
   <div class="card" id="out">
@@ -119,9 +145,14 @@
   </div>
 </div>
 
+<div class="mobile-bar">
+  <button id="m-go" type="button">Build the lab</button>
+  <button id="m-demo" class="ghost" type="button">Demo</button>
+</div>
+
 <script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
 <script src="pollinations-client.js"></script>
 <script src="lab.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

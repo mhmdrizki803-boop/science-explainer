@@ -55,6 +55,24 @@
         "Why the greenhouse effect warms the surface",
     ];
 
+    // A hand-written lab so a first-time visitor can play before connecting a
+    // key. It is validated by the same normalize() as model output, so the demo
+    // cannot drift from the rules the real labs follow.
+    const DEMO = {
+        title: "Why the sky is blue",
+        framing: "Three rival explanations for the daytime sky's color. Test them against what observers actually see.",
+        hypotheses: [
+            { id: "h1", name: "Rayleigh scattering", explanation: "Air molecules scatter shorter wavelengths much more strongly than longer ones.", prediction: "Blue dominates overhead, and the effect depends on air, not water.", shape: "falling" },
+            { id: "h2", name: "Ocean reflection", explanation: "The sky mirrors the blue of the sea.", prediction: "Blue tracks the presence of water below.", shape: "flat" },
+            { id: "h3", name: "Oxygen glow", explanation: "Oxygen in the air re-emits blue light.", prediction: "Blue tracks oxygen concentration.", shape: "peak" },
+        ],
+        experiments: [
+            { observation: "At 40 km altitude at noon, the sky is black.", consistent: ["h1", "h3"], explanation: "Both need air; the ocean is irrelevant at that height." },
+            { observation: "The sky over a dry desert is still blue.", consistent: ["h1", "h3"], explanation: "Water below is not required." },
+            { observation: "At sunset, the zenith stays blue while the horizon turns red.", consistent: ["h1"], explanation: "Long paths remove blue; an oxygen glow would not produce that gradient." },
+        ],
+    };
+
     function renderChips() {
         const box = el("chips");
         box.innerHTML = "";
@@ -65,6 +83,14 @@
             chip.addEventListener("click", () => { el("topic").value = idea; });
             box.appendChild(chip);
         }
+        const surprise = document.createElement("div");
+        surprise.className = "chip";
+        surprise.textContent = "Surprise me";
+        surprise.addEventListener("click", () => {
+            el("topic").value = IDEAS[Math.floor(Math.random() * IDEAS.length)];
+            el("topic").focus();
+        });
+        box.appendChild(surprise);
     }
 
     function sparkline(shape) {
@@ -82,6 +108,7 @@
     }
 
     let lab = null;
+    let isDemo = false;
     let state = null;
     // Per-question picks, indexed by experiment, so a later answer can prune the
     // choices picked before an earlier observation falsified them.
@@ -257,6 +284,9 @@
         state = initialState(lab);
         el("verdict").textContent = "";
         el("verdict").className = "verdict";
+        el("out").style.display = "block";
+        el("again").style.display = "inline-block";
+        el("share").style.display = "inline-block";
         renderHypotheses();
         renderExperiments();
         updateScore(0);
@@ -269,8 +299,10 @@
         if (!apiKey) { setStatus("Approve a Pollinations key first — press Connect below.", "err"); return; }
         if (topic.length < 4) { setStatus("Name a topic first.", "err"); return; }
 
-        el("go").disabled = true;
-        el("again").disabled = true;
+        const busy = ["go", "m-go", "demo", "m-demo", "again"]
+            .map(el)
+            .filter(Boolean);
+        busy.forEach((b) => { b.disabled = true; });
         setStatus("The model is writing rival explanations and the observations that separate them…");
         try {
             const raw = await polli.chatCompletion(
@@ -284,9 +316,8 @@
                 { apiKey, model: "openai/gpt-5-nano", maxTokens: 12000, reasoningEffort: "low" },
             );
             lab = normalize(parseJson(raw));
+            isDemo = false;
             renderLab();
-            el("out").style.display = "block";
-            el("again").style.display = "inline-block";
             setStatus("Built — one Pollinations request, billed to your Pollen.", "ok");
             // Not every embedding context has layout (and jsdom has none),
             // so a failed scroll must not turn a successful build into an error.
@@ -294,12 +325,71 @@
         } catch (err) {
             setStatus(err.message, "err");
         } finally {
-            el("go").disabled = false;
-            el("again").disabled = false;
+            busy.forEach((b) => { b.disabled = false; });
+        }
+    }
+
+    function showDemo() {
+        lab = normalize(DEMO);
+        isDemo = true;
+        renderLab();
+        setStatus("Demo lab — no Pollen spent. Connect and build your own topic when you're ready.", "ok");
+        el("out").scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }
+
+    function shareLab() {
+        const url = new URL(location.href);
+        url.search = "";
+        if (isDemo) {
+            url.searchParams.set("demo", "1");
+        } else if (lab) {
+            url.searchParams.set("lab", JSON.stringify(lab));
+        } else {
+            url.searchParams.set("topic", el("topic").value.trim());
+        }
+        const link = url.toString();
+        const done = () => setStatus("Link copied — it opens this lab without spending Pollen.", "ok");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(done).catch(() => prompt("Copy this link:", link));
+        } else {
+            prompt("Copy this link:", link);
         }
     }
 
     el("go").addEventListener("click", build);
     el("again").addEventListener("click", build);
+    el("demo").addEventListener("click", showDemo);
+    el("share").addEventListener("click", shareLab);
+    el("m-go").addEventListener("click", build);
+    el("m-demo").addEventListener("click", showDemo);
     renderChips();
+
+    const connect = document.querySelector("polli-connect");
+    if (connect) {
+        connect.addEventListener("change", () => {
+            if (connect.apiKey) setStatus("Connected — press Build the lab.", "ok");
+        });
+    }
+
+    const params = new URLSearchParams(location.search);
+    const shared = params.get("lab");
+    const topicParam = params.get("topic");
+    const err = params.get("error");
+    const errDesc = params.get("error_description");
+    if (err) {
+        setStatus("Pollinations sign-in failed: " + (errDesc || err) + ". If this is a redirect mismatch, the app key must allow this page's URL.", "err");
+    }
+    if (topicParam) el("topic").value = topicParam.slice(0, 200);
+    if (shared) {
+        try {
+            lab = normalize(JSON.parse(shared));
+            isDemo = false;
+            renderLab();
+            setStatus("Shared lab loaded — no Pollen spent. Build your own to test a new topic.", "ok");
+        } catch (_e) {
+            setStatus("That shared lab link is not valid. Build a new one below.", "err");
+        }
+    } else if (params.get("demo") === "1") {
+        showDemo();
+    }
 })();

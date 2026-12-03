@@ -10,6 +10,11 @@ the survivors exactly. A survivor is not a proof — it is an explanation that h
 Built for quest [#19181](https://github.com/pollinations/pollinations/issues/19181).
 
 **Live:** https://science-explainer.pollinations.app
+**Mirror:** https://mhmdrizki803-boop.github.io/science-explainer
+
+## Try it without connecting
+
+Press **Try a demo lab** to play a hand-written example. A built lab can be shared as a link; the link opens the same lab without spending Pollen. Only a fresh build calls the model and needs a connected key.
 
 ## Why this shape
 
@@ -76,8 +81,8 @@ The prompt and these numbers are pinned in `prompt.test.js`, which runs the real
 ## Tests
 
 ```bash
-npm test          # 14 unit tests on parsing and validation, no network
-npm run test:ui   # 5 tests that render app.js in jsdom and play the game
+npm test          # 15 unit tests on parsing and validation, no network
+npm run test:ui   # 10 tests that render app.js in jsdom and play the game
 POLLI_KEY=... npm run test:prompt   # 3 real topics against the real API
 ```
 
@@ -88,9 +93,10 @@ falsified explanation disappears from later questions.
 
 Visitors do not paste a secret. The page uses the official `<polli-connect>` widget:
 
-1. Press **Connect** and approve a scoped key (`text` models, 5 Pollen, 7 days).
+1. Press **Connect** and approve a scoped key (`text` models, 5 Pollen ceiling, 7 days).
 2. Each build is one chat completion billed to the visitor's own Pollen.
 3. The grant is revocable from the Pollinations dashboard.
+4. The demo and shared labs spend nothing.
 
 Reference: [BRING_YOUR_OWN_POLLEN.md](https://github.com/pollinations/pollinations/blob/main/BRING_YOUR_OWN_POLLEN.md)
 

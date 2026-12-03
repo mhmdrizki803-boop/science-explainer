@@ -20,10 +20,10 @@ const LAB = {
     ],
 };
 
-function boot() {
+function boot(url = "https://science-explainer.test/") {
     const dom = new JSDOM(readFileSync("index.html", "utf8"), {
         runScripts: "outside-only",
-        url: "https://science-explainer.test/",
+        url,
         pretendToBeVisual: true,
     });
     const { window } = dom;
@@ -161,4 +161,35 @@ test("answering out of order leaves a settled question untouched", async () => {
     // ...while the one still open loses the falsified choices.
     assert.equal(sections[1].querySelector('.choice[data-id="h2"]'), null);
     assert.equal(sections[1].querySelector('.choice[data-id="h3"]'), null);
+});
+
+test("the demo lab loads without a key", async () => {
+    const w = boot();
+    w.sessionStorage.removeItem("polli_byop_key");
+    w.document.getElementById("demo").click();
+    await tick();
+    assert.equal(w.document.querySelectorAll(".hyp").length, 3);
+    assert.equal(w.document.getElementById("out").style.display, "block");
+    assert.match(w.document.getElementById("status").textContent, /Demo lab/);
+});
+
+test("the share link carries the built lab", async () => {
+    const w = boot();
+    w.document.getElementById("go").click();
+    await tick();
+    let captured = "";
+    Object.defineProperty(w.navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: (text) => { captured = text; return Promise.resolve(); } },
+    });
+    w.document.getElementById("share").click();
+    await tick();
+    assert.match(captured, /[?&]lab=/);
+});
+
+test("a ?lab= link opens a shared lab without a key", async () => {
+    const w = boot("https://science-explainer.test/?lab=" + encodeURIComponent(JSON.stringify(LAB)));
+    await tick();
+    assert.equal(w.document.querySelectorAll(".hyp").length, 3);
+    assert.match(w.document.getElementById("status").textContent, /Shared lab/);
 });
